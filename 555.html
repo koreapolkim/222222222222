@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>🚨영폴케어</title>
+
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#007BFF">
+
+<style>
+  :root{
+    --max-width: 980px;
+    --footer-h: 40px;
+    --pill-bg: #fff;
+    --pill-bd: #222;
+    --pill-shadow: 0 4px 10px rgba(0,0,0,.12);
+    --blue-outer: #2a9fd6;
+    --blue-inner: #d8f0ff;
+    --accent: #ffb100;
+
+    /* 전반 +2pt */
+    --title-fs: clamp(20px, 4.2vw, 26px);
+    --big-fs: clamp(18px, 3.6vw, 20px);
+    --norm-fs: clamp(15px, 3.3vw, 18px);
+    --small-fs: clamp(14px, 3.0vw, 16px);
+  }
+
+  *{ box-sizing: border-box; }
+
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    margin: 12px auto;
+    position: relative; min-height: 100svh;
+    padding-bottom: var(--footer-h);
+    max-width: var(--max-width);
+    background:#fff;
+  }
+
+  /* 첫 화면 */
+  #screen1 p{
+    font-size: var(--big-fs); line-height: 1.3; font-weight: bold;
+    margin-bottom: 12px; text-align: center;
+  }
+  .small-text-p { font-size: var(--norm-fs); font-weight: normal; }
+  #screen1 .button-group{
+    display:flex; justify-content:center; gap:10px; width:100%; margin-top:10px;
+  }
+  #screen1 button{
+    width:48%; padding:12px; font-size:var(--norm-fs); border-radius:12px;
+    border:none; background:#007BFF; color:#fff; cursor:pointer;
+    box-shadow:0 3px 5px rgba(0,0,0,.1);
+  }
+  #screen1 button .ko-title{
+    display:block; font-weight:800; margin-bottom:6px; padding-bottom:6px;
+    border-bottom:1px solid rgba(255,255,255,.65); white-space:nowrap;
+  }
+  button .sub-text .lang-line{display:block; line-height:1.2; font-size:var(--small-fs); white-space:nowrap;}
+
+  .hidden{display:none;}
+
+  /* ====== 신고 안내(보드) ====== */
+  /* 자동 확대/축소용 래퍼: 가로 중앙 정렬 */
+  #reportScreen{ display:flex; justify-content:center; }
+  #reportWrap{
+    display:inline-block; transform-origin: top center; /* 스케일 기준 */
+  }
+
+  #report{
+    background: var(--blue-inner);
+    border: 6px solid var(--blue-outer);
+    border-radius: 16px;
+    padding: 10px;
+    overflow: hidden; /* 내부 넘침 방지 */
+  }
+
+  /* 제목: 한국어 (중국어) */
+  .row-header{
+    display:inline-block; background:var(--pill-bg); border:3px solid var(--pill-bd);
+    border-radius:14px; padding:8px 14px; margin:6px 0; box-shadow:var(--pill-shadow);
+    font-weight:800; white-space:nowrap;
+  }
+
+  /* 노란 바 */
+  .bar-title{
+    display:inline-block; background:var(--accent); color:#000; border:3px solid var(--pill-bd);
+    border-radius:12px; padding:6px 10px; margin:8px 0 6px; font-weight:800; font-size:var(--norm-fs);
+    white-space:nowrap;
+  }
+
+  /* 보드 그리드 */
+  .board-row{ display:grid; gap:8px; margin-bottom:8px; }
+  .cols-8{ grid-template-columns:repeat(8,1fr); }
+  .cols-7{ grid-template-columns:repeat(7,1fr); }
+  .cols-6{ grid-template-columns:repeat(6,1fr); }
+  .cols-5{ grid-template-columns:repeat(5,1fr); }
+  .cols-4{ grid-template-columns:repeat(4,1fr); }
+  .cols-3{ grid-template-columns:repeat(3,1fr); }
+  .cols-3.balanced{ grid-template-columns:.8fr 1.1fr 1.1fr; }
+
+  /* 칸 */
+  .pill{
+    background:var(--pill-bg); border:3px solid var(--pill-bd);
+    border-radius:12px; padding:6px 8px; box-shadow:var(--pill-shadow);
+    min-height:46px; display:flex; flex-direction:column; justify-content:center; text-align:center;
+    overflow:hidden; /* 칸 밖으로 절대 안 나가게 */
+  }
+
+  /* 텍스트: 길어도 칸 넘치지 않게(한 줄 + 말줄임) */
+  .ko,.zh{
+    display:block; width:100%;
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .ko{ font-weight:800; margin-bottom:2px; font-size:var(--norm-fs); }
+  .zh{ font-size:var(--small-fs); }
+
+  /* ‘언제’ 입력 */
+  .pill .inputs{ margin-top:4px; display:grid; gap:4px; }
+  .inputs.grid-2{ grid-template-columns:1fr 1fr; }
+  input[type="date"], input[type="time"]{
+    width:100%; padding:6px 8px; border:2px solid var(--pill-bd);
+    border-radius:10px; font-size:13px; height:34px; background:#fff;
+  }
+
+  /* 지도 열기만 */
+  .map-link{
+    display:inline-block; margin-top:6px; padding:8px 10px; border:2px solid #0a58ca; color:#0a58ca;
+    background:#fff; border-radius:10px; text-decoration:none; font-weight:700; font-size:var(--small-fs); white-space:nowrap;
+  }
+
+  /* 뒤로가기(보드 바깥) */
+  .back-wrap{ text-align:center; margin-top:10px; }
+  .back-btn{
+    width:100%; max-width:var(--max-width); padding:12px; border:none; border-radius:10px;
+    background:#3f3f3f; color:#fff; font-size:var(--norm-fs); font-weight:800; cursor:pointer;
+  }
+
+  /* 기관 안내(리스트형, 박스 제거) */
+  .title-plain{ box-shadow:none; border:none; background:transparent; padding:0; }
+  .contact-list{ list-style:none; padding-left:0; margin:6px 0; }
+  .contact-list li{
+    display:grid; grid-template-columns:1fr auto; align-items:center;
+    gap:8px; padding:10px 0; border-bottom:1px solid #eaeaea;
+  }
+  .contact-name{ display:flex; align-items:baseline; gap:8px; }
+  .contact-name .ko{ margin:0; }
+  .contact-name .zh{ color:#555; }
+  .contact-list a{ font-weight:800; text-decoration:none; color:#000; white-space:nowrap; }
+
+  /* 하단 카피 */
+  .copy-right{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:var(--max-width); text-align:center;
+    font-size:12px; color:#666; padding:8px 0; background:#fff; z-index:1000;
+  }
+
+  /* 반응형: 작은 화면에서 열 개수 자동 축소 */
+  @media (max-width:900px){
+    .cols-8{ grid-template-columns:repeat(4,1fr); }
+    .cols-7{ grid-template-columns:repeat(4,1fr); }
+    .cols-6{ grid-template-columns:repeat(3,1fr); }
+    .cols-5{ grid-template-columns:repeat(3,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- 첫 화면 -->
+<div id="screen1">
+  <p>
+    무엇을 도와드릴까요?<br/>
+    <span class="small-text-p">What can we help you with?</span><br/>
+    <span class="small-text-p">我们能帮您什么吗？</span><br/>
+    <span class="small-text-p">Chúng tôi có thể giúp gì cho bạn?</span><br/>
+    <span class="small-text-p">Sizga qanday yordam berishimiz mumkin?</span><br/>
+    <span class="small-text-p">हामी तपाईंलाई कसरी सहयोग गर्न सक्छौं?</span>
+  </p>
+  <div class="button-group">
+    <button type="button" onclick="showScreen('reportScreen')">
+      <span class="ko-title"><strong>신고 안내</strong></span>
+      <span class="sub-text">
+        <span class="lang-line">Reporting Guide</span>
+        <span class="lang-line">报告指南</span>
+        <span class="lang-line">Hướng dẫn báo cáo</span>
+        <span class="lang-line">Hisobot qo'llanma</span>
+        <span class="lang-line">रिपोर्टिङ गाइड</span>
+      </span>
+    </button>
+    <button type="button" onclick="showScreen('consultScreen')">
+      <span class="ko-title"><strong>기관 안내</strong></span>
+      <span class="sub-text">
+        <span class="lang-line">Institutional Guide</span>
+        <span class="lang-line">机构指南</span>
+        <span class="lang-line">Hướng dẫn tổ chức</span>
+        <span class="lang-line">Institutsional qo'llanma</span>
+        <span class="lang-line">संस्थागत गाइड</span>
+      </span>
+    </button>
+  </div>
+</div>
+
+<!-- 신고 안내 화면: 파란 테두리 보드 -->
+<div id="reportScreen" class="hidden" aria-labelledby="boardTitle">
+  <div id="reportWrap">
+    <div id="report">
+      <h2 id="boardTitle" class="row-header">해당 사항을 선택해 주세요 (请选择相应项目)</h2>
+
+      <!-- 사건 종류 -->
+      <div class="board-row cols-8">
+        <div class="pill"><div class="ko">잃어버렸다</div><div class="zh">丢了</div></div>
+        <div class="pill"><div class="ko">습득하였다</div><div class="zh">捡了</div></div>
+        <div class="pill"><div class="ko">도난당했다</div><div class="zh">被偷了</div></div>
+        <div class="pill"><div class="ko">폭행당했다</div><div class="zh">被打了</div></div>
+        <div class="pill"><div class="ko">교통사고 당했다</div><div class="zh">出车祸</div></div>
+        <div class="pill"><div class="ko">사기당했다</div><div class="zh">被骗了</div></div>
+        <div class="pill"><div class="ko">실종되다</div><div class="zh">失踪了</div></div>
+        <div class="pill"><div class="ko">아프다</div><div class="zh">疼/病</div></div>
+      </div>
+
+      <!-- 누가 / 언제 / 어디서 -->
+      <div class="board-row cols-3 balanced">
+        <div class="pill"><div class="ko">누가</div><div class="zh">谁？</div></div>
+        <div class="pill">
+          <div class="ko">언제</div><div class="zh">什么时候？</div>
+          <div class="inputs grid-2" role="group" aria-label="날짜와 시간">
+            <input id="d" type="date" aria-label="날짜" />
+            <input id="t" type="time" aria-label="시간" />
+          </div>
+        </div>
+        <div class="pill">
+          <div class="ko">어디서</div><div class="zh">在哪儿？</div>
+          <a id="mapsLink" class="map-link" href="https://maps.google.com/?q=%EC%98%81%EC%95%94" target="_blank" rel="noopener">지도 열기 / 打开地图</a>
+        </div>
+      </div>
+
+      <!-- 누가 상세 -->
+      <div class="board-row cols-7">
+        <div class="pill"><div class="ko">나는</div><div class="zh">我</div></div>
+        <div class="pill"><div class="ko">친구가</div><div class="zh">朋友</div></div>
+        <div class="pill"><div class="ko">직장동료가</div><div class="zh">同事</div></div>
+        <div class="pill"><div class="ko">남편이</div><div class="zh">丈夫</div></div>
+        <div class="pill"><div class="ko">부인이</div><div class="zh">妻子</div></div>
+        <div class="pill"><div class="ko">자식이</div><div class="zh">子女</div></div>
+        <div class="pill"><div class="ko">모르는 사람이</div><div class="zh">陌生人</div></div>
+      </div>
+
+      <!-- 무엇 -->
+      <div class="bar-title">무엇입니까? / 是什么？</div>
+      <div class="board-row cols-6">
+        <div class="pill"><div class="ko">이름</div><div class="zh">名字</div></div>
+        <div class="pill"><div class="ko">국적</div><div class="zh">国籍</div></div>
+        <div class="pill"><div class="ko">연락처</div><div class="zh">联系方式</div></div>
+        <div class="pill"><div class="ko">생년월일</div><div class="zh">出生日期</div></div>
+        <div class="pill"><div class="ko">집주소</div><div class="zh">家庭地址</div></div>
+        <div class="pill"><div class="ko">직업</div><div class="zh">职业</div></div>
+      </div>
+
+      <!-- 보여주세요 -->
+      <div class="bar-title">보여주세요 / 请出示</div>
+      <div class="board-row cols-5">
+        <div class="pill"><div class="ko">여권</div><div class="zh">护照</div></div>
+        <div class="pill"><div class="ko">외국인등록증</div><div class="zh">外国人登录证</div></div>
+        <div class="pill"><div class="ko">비자</div><div class="zh">签证</div></div>
+        <div class="pill"><div class="ko">증명서</div><div class="zh">证明书</div></div>
+        <div class="pill"><div class="ko">보험</div><div class="zh">保险</div></div>
+      </div>
+
+      <!-- 물건 종류 -->
+      <div class="board-row cols-6">
+        <div class="pill"><div class="ko">자동차번호판</div><div class="zh">车牌号</div></div>
+        <div class="pill"><div class="ko">운전면허증</div><div class="zh">驾驶证</div></div>
+        <div class="pill"><div class="ko">돈</div><div class="zh">钱</div></div>
+        <div class="pill"><div class="ko">휴대폰</div><div class="zh">手机</div></div>
+        <div class="pill"><div class="ko">지갑</div><div class="zh">钱包</div></div>
+        <div class="pill"><div class="ko">자동차</div><div class="zh">汽车</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 보드 밖 뒤로가기 -->
+  <div class="back-wrap">
+    <button class="back-btn" type="button" onclick="showScreen('screen1')">뒤로가기 / Back</button>
+  </div>
+</div>
+
+<!-- 기관 안내 -->
+<div id="consultScreen" class="hidden" style="text-align:center;">
+  <h2 class="title-plain">기관 안내 / 机构指南</h2>
+  <ul class="contact-list" style="text-align:left; display:inline-block;">
+    <li><div class="contact-name"><span class="ko">영암경찰서</span><span class="zh">警方</span></div><a href="tel:0614700346">061-470-0346</a></li>
+    <li><div class="contact-name"><span class="ko">영암군청</span><span class="zh">郡政府</span></div><a href="tel:0614702114">061-470-2114</a></li>
+    <li><div class="contact-name"><span class="ko">출입국외국인사무소</span><span class="zh">出入境·外国人事务所</span></div><a href="tel:0612827294">061-282-7294</a></li>
+    <li><div class="contact-name"><span class="ko">고용노동부</span><span class="zh">雇佣劳动部</span></div><a href="tel:0612800100">061-280-0100</a></li>
+  </ul>
+  <div class="back-wrap">
+    <button class="back-btn" type="button" onclick="showScreen('screen1')">뒤로가기 / Back</button>
+  </div>
+</div>
+
+<div class="copy-right">Copyright © 영암경찰서 범죄예방대응과</div>
+
+<script>
+  function showScreen(id){
+    document.getElementById('screen1').classList.add('hidden');
+    document.getElementById('reportScreen').classList.add('hidden');
+    document.getElementById('consultScreen').classList.add('hidden');
+    document.getElementById(id).classList.remove('hidden');
+    if(id==='reportScreen') fitReportToViewport();
+  }
+
+  /* 파란 테두리 보드가 어떤 기종에서도 '한 화면 꽉 차게'
+     - 세로/가로 중 '더 빡빡한 쪽'에 맞춰 자동 확대/축소
+     - iOS Safari 주소창 변화 대응: visualViewport 사용
+  */
+  function fitReportToViewport(){
+    const wrap   = document.getElementById('reportWrap');
+    const board  = document.getElementById('report');
+    const footer = document.querySelector('.copy-right');
+
+    // 초기화
+    wrap.style.transform = 'scale(1)';
+
+    const vv = window.visualViewport;
+    const vw = vv ? vv.width  : document.documentElement.clientWidth;
+    const vh = vv ? vv.height : window.innerHeight;
+
+    const footerH = footer ? footer.offsetHeight : 0;
+    const pad = 6; // 최소 여백(상하좌우)
+
+    // 보드가 차지할 수 있는 "순수 화면 영역"
+    const availW = vw - pad*2;
+    const availH = vh - footerH - pad*2;
+
+    // 원래(스케일 1) 보드 크기
+    const needW = board.offsetWidth;
+    const needH = board.offsetHeight;
+
+    // 둘 중 더 작은 배율로 맞추면 화면에 '정확히' 들어오면서 가능한 한 크게 보임
+    const scaleW = availW / needW;
+    const scaleH = availH / needH;
+    const scale  = Math.min(scaleW, scaleH);
+
+    wrap.style.transform = `scale(${scale})`;
+
+    // 시각적으로 꽉 차 보이도록 중앙 배치
+    const screen = document.getElementById('reportScreen');
+    screen.style.width = '100%';
+    screen.style.justifyContent = 'center';
+  }
+
+  // 회전/주소창 변화 대응
+  window.addEventListener('resize', () => {
+    if (!document.getElementById('reportScreen').classList.contains('hidden')) {
+      fitReportToViewport();
+    }
+  });
+</script>
+
+</body>
+</html>
